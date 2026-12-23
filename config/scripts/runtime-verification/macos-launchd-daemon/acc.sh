@@ -1,5 +1,5 @@
 # real reads, each limited to 6 s so an unanswered prompt shows as "asked"
-t() { n=$1; shift; perl -e 'alarm 6; exec @ARGV' "$@" >/dev/null 2>&1; c=$?; [ $c = 0 ] && echo -n "$n=ok " || { [ $c = 142 ] && echo -n "$n=asked " || echo -n "$n=refused "; }; }
+t() { n=$1; shift; perl -e 'alarm 6; exec @ARGV' "$@" >/dev/null 2>&1; c=$?; [ $c = 0 ] && printf '%s ' "$n=ok " || { [ $c = 142 ] && printf '%s ' "$n=asked " || printf '%s ' "$n=refused "; }; }
 for x in "$@"; do case $x in
  fda) t fda head -c1 "$HOME/Library/Application Support/com.apple.TCC/TCC.db";;
  desk) t desktop ls "$HOME/Desktop";; docs) t documents ls "$HOME/Documents";; dl) t downloads ls "$HOME/Downloads";; esac; done

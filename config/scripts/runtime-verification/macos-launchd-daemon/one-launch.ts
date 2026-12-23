@@ -113,7 +113,11 @@ async function main(): Promise<void> {
   report.skewMs = Math.round(startTimeSkewMs(pid, identity?.startedAtMs ?? 0))
   report.fork = getLastMacDaemonForkReason()
   report.service = launchdService(pid)
-  report.executable = codeIdentity(pid).executable
+  try {
+    report.executable = codeIdentity(pid).executable
+  } catch {
+    report.executable = commandLine(pid)
+  }
   if (spec.terminal) await session.openShell('kept')
   const hostFile = join(dir, 'pty-host-v2.pid')
   const hostPid = existsSync(hostFile) ? JSON.parse(readFileSync(hostFile, 'utf8')).pid : 999999

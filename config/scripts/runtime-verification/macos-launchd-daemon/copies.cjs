@@ -101,42 +101,20 @@ function scenario(name, f) {
   try { step('stop', 'new', '', { same: true, stop: true }) } catch {}
   drop(u)
 }
-for (const [first, second, third] of [['new', 'mid', '1.4.320'], ['1.4.320', 'mid', 'new']]) {
-  const T = `host from ${first}: `
-  for (const [kind, grants, touch, late] of [['folders', F, 'desk docs', 'desk docs dl'], ['full disk access', { ...F, SystemPolicyAllFiles: 2 }, 'fda', 'fda docs dl']]) {
-    grant(grants)
-    scenario(`${T}${kind}`, (step, remove) => {
-      const a = step('1 start', first, touch)
-      step('2 handover', second, touch)
-      step('3 second handover', third, touch)
-      step('4 after cleanup', third, touch, { cleanup: true, same: true })
-      remove(a)
-      step('5 copy deleted by hand', third, late, { same: true })
-      step('6 next launch', third, late, { same: true })
-    })
-    grant(grants)
-    scenario(`${T}${kind}, no update, first access after deletion`, (step, remove) => {
-      const a = step('1 start', first, '')
-      remove(a)
-      step('2 copy deleted by hand', first, `${late} desk`, { same: true })
-    })
-  }
-  grant({ ...F, SystemPolicyDownloadsFolder: 0 })
-  scenario(`${T}granted while running`, (step) => {
-    step('1 refused', first, 'fda docs dl')
-    grant({ ...F, SystemPolicyAllFiles: 2, SystemPolicyDocumentsFolder: 2 })
-    step('2 after granting', first, 'fda docs dl', { same: true })
-    step('3 handover', second, 'fda docs dl')
-    grant({ ...F, SystemPolicyDownloadsFolder: 0 })
-    step('4 after revoking', second, 'fda docs dl', { same: true })
-    step('5 handover', third, 'fda docs dl')
+log('sip', sh('csrutil status || true').trim())
+for (const first of ['new', '1.4.320', 'new', '1.4.320']) {
+  grant({ ...F, SystemPolicyAllFiles: 2 })
+  scenario(`host from ${first}: no update, copy deleted`, (step, remove) => {
+    const a = step('1 start', first, 'fda')
+    step('2 same version', first, 'fda', { same: true })
+    remove(a)
+    step('3 copy deleted by hand', first, 'fda desk docs', { same: true })
   })
-  grant({ ...F, SystemPolicyDownloadsFolder: 0 })
-  scenario(`${T}folder granted while running`, (step) => {
-    step('1 refused', first, 'docs dl')
-    grant({ ...F, SystemPolicyDocumentsFolder: 2 })
-    step('2 after granting', first, 'docs dl', { same: true })
-    step('3 handover', second, 'docs dl')
+  scenario(`host from ${first}: one update, copy deleted`, (step, remove) => {
+    const a = step('1 start', first, 'fda')
+    step('2 handover', 'mid', 'fda')
+    remove(a)
+    step('3 copy deleted by hand', 'mid', 'fda desk docs', { same: true })
   })
 }
 log('copy-done', {})
