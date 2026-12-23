@@ -219,6 +219,8 @@ function remount() {
 module.exports = { launch, fresh, drop, sh, log, base, released, next, env }
 if (mode === 'prompt') {
   require('./prompt.cjs')
+} else if (mode === 'copies') {
+  require('./copies.cjs')
 } else if (mode === 'privacy') {
   require('./privacy.cjs')
 } else {

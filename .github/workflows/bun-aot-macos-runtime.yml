@@ -1,5 +1,5 @@
 name: Bun AOT macOS runtime
-on: { workflow_dispatch: { inputs: { tag: { required: true, type: string }, flood: { default: '', type: string } } } }
+on: { workflow_dispatch: { inputs: { tag: { required: true, type: string }, flood: { default: '', type: string }, copies: { default: '', type: string } } } }
 permissions: { contents: read }
 jobs:
   proof:
@@ -21,8 +21,8 @@ jobs:
         run: |
           set -euo pipefail
           D=config/scripts/runtime-verification/macos-launchd-daemon
-          B=/private/tmp/ofl; mkdir -p $B/released $B/next
-          for v in "released stablyai/orca v1.4.320 Orca-1.4.320" "next stablyai/orca-adhoc $TAG Orca-${TAG#v}"; do
+          B=/private/tmp/ofl; mkdir -p $B/released $B/next $B/older
+          for v in "released stablyai/orca v1.4.320 Orca-1.4.320" "next stablyai/orca-adhoc $TAG Orca-${TAG#v}" "older stablyai/orca-adhoc v1.4.321-adhoc.20261223070851 Orca-1.4.321-adhoc.20261223070851"; do
             set -- $v
             curl -fsSL -o $B/$1.zip "https://github.com/$2/releases/download/$3/$4-${{ matrix.suffix }}.zip"
             ditto -xk $B/$1.zip $B/$1; rm $B/$1.zip
@@ -36,6 +36,9 @@ jobs:
           if [ -n "${{ inputs.flood }}" ]; then
             mkdir -p $B/hv $B/fl; cc -o $B/hv/csop $D/csop.c; cp $B/drv.cjs $D/orchestrate.fl.cjs $D/flood.cjs $D/fw.cjs $B/fl/
             node $B/fl/fw.cjs fl $B/fl $B/released/Orca.app $B/next/Orca.app ${{ inputs.flood }}; exit 0
+          fi
+          if [ -n "${{ inputs.copies }}" ]; then
+            cp $D/copies.cjs $B/; export ACC=$PWD/$D/acc.sh; node $B/orchestrate.cjs copies $B $B/released/Orca.app $B/next/Orca.app; exit 0
           fi
           sudo mdutil -a -i off >/dev/null || true
           node $B/orchestrate.cjs privacy $B $B/released/Orca.app $B/next/Orca.app

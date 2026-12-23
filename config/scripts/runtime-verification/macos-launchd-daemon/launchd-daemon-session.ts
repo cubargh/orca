@@ -57,7 +57,7 @@ export class Session {
       sessionId,
       data: `echo "${marker.slice(0, 4)}""${marker.slice(4)}[$(${command})]"\r`
     })
-    const deadline = Date.now() + 20_000
+    const deadline = Date.now() + 90_000
     while (Date.now() < deadline) {
       const match = new RegExp(`${marker}\\[([^\\]]*)\\]`).exec(this.output)
       if (match) {

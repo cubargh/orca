@@ -9,7 +9,7 @@ import {
   materializeMacDaemonBundle
 } from '../../../../src/main/daemon/executable-host/macos/macos-daemon-bundle'
 import { getLastMacDaemonForkReason } from '../../../../src/main/daemon/executable-host/macos/macos-daemon-fork-reason'
-import { retireUnusedMacDaemonCopy } from '../../../../src/main/daemon/executable-host/macos/macos-daemon-bundle-retirement'
+import { retireOtherMacDaemonCopies, retireUnusedMacDaemonCopy } from '../../../../src/main/daemon/executable-host/macos/macos-daemon-bundle-retirement'
 import { getDaemonRuntimeDir } from '../../../../src/main/daemon/launch/daemon-launch-paths'
 import { createOutOfProcessLauncher } from '../../../../src/main/daemon/launch/daemon-out-of-process-launcher'
 import {
@@ -136,6 +136,24 @@ async function main(): Promise<void> {
       }
       report.app = JSON.parse(execFileSync(spec.probe, { encoding: 'utf8' }))
       report.copiesAfterAsking = copies()
+    }
+  }
+  if (spec.access) {
+    const root = getMacDaemonBundleRoot(spec.userData)
+    const own = String(report.executable).slice(root.length + 1).split('/')[0]
+    const list = () => run('/bin/ls', [root]).split('\n').filter((n) => n.startsWith('terminal-host-')).map((n) => n.slice(14, 22))
+    if (spec.cleanup) {
+      const before = list()
+      await retireOtherMacDaemonCopies(root, join(root, own), 'terminal-host-')
+      report.cleanup = { current: own.slice(14, 22), before, after: list() }
+    }
+    const fresh = `new-${Date.now()}`
+    await session.openShell('kept')
+    await session.openShell(fresh)
+    report.host = { pid: hostPid, own: commandLine(hostPid).includes('--responsible-for-terminals'), copy: /terminal-host-(\w{8})/.exec(commandLine(hostPid))?.[1], alive: isAlive(hostPid) }
+    report.access = {}
+    for (const [name, id] of [['old', 'kept'], ['new', fresh]]) {
+      ;(report.access as Record<string, string>)[name] = await session.shell(id, `/bin/sh ${spec.access} ${spec.touch}`)
     }
   }
   if (spec.stop) {
